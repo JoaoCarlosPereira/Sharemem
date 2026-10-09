@@ -26,10 +26,15 @@ def engine_connect_args(url: str | None = None) -> dict:
     """SQLAlchemy ``connect_args`` appropriate for the dialect in ``url``.
 
     SQLite requires ``check_same_thread=False`` for multi-threaded access;
-    PostgreSQL (via PgBouncer or direct) must not receive that argument.
+    PostgreSQL uses PgBouncer in transaction mode in the supported deployment.
+    Disable psycopg's automatic prepared statements because PgBouncer is not
+    configured to track them (``max_prepared_statements`` is unset/zero).
     """
-    if is_sqlite(url):
+    effective_url = url or DATABASE_URL
+    if is_sqlite(effective_url):
         return {"check_same_thread": False}
+    if is_postgresql(effective_url) and not effective_url.startswith("postgresql+psycopg2://"):
+        return {"prepare_threshold": None}
     return {}
 
 
@@ -48,8 +53,14 @@ def _pool_int(name: str, default: int) -> int:
         return default
 
 
+_engine_url = DATABASE_URL
+if is_postgresql(_engine_url) and _engine_url.startswith("postgresql://"):
+    # Pin the driver so connect_args (including prepare_threshold) do not
+    # change behavior across SQLAlchemy versions with different defaults.
+    _engine_url = _engine_url.replace("postgresql://", "postgresql+psycopg://", 1)
+
 engine = create_engine(
-    DATABASE_URL,
+    _engine_url,
     connect_args=engine_connect_args(),
     pool_size=_pool_int("DATABASE_POOL_SIZE", 10),
     max_overflow=_pool_int("DATABASE_MAX_OVERFLOW", 20),

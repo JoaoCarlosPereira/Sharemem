@@ -26,8 +26,8 @@ class TestDialectHelpers:
         args = engine_connect_args("sqlite:///./x.db")
         assert args == {"check_same_thread": False}
 
-    def test_postgresql_connect_args_empty(self):
-        assert engine_connect_args("postgresql://u:p@h/db") == {}
+    def test_postgresql_disables_psycopg_prepared_statements(self):
+        assert engine_connect_args("postgresql://u:p@h/db") == {"prepare_threshold": None}
 
 
 class TestEngineCreation:
