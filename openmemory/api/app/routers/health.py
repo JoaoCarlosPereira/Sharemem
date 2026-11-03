@@ -14,6 +14,12 @@ router = APIRouter(tags=["operations"])
 logger = logging.getLogger(__name__)
 
 
+@router.get("/live")
+async def live():
+    """Report process liveness without contacting external dependencies."""
+    return {"status": "alive"}
+
+
 def _check_database() -> tuple[str, str | None]:
     db = SessionLocal()
     try:

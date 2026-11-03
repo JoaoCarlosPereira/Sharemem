@@ -359,7 +359,7 @@ def _messages_to_text(messages: Optional[list], text: Optional[str]) -> str:
 
 
 @router.post("/add/")
-async def add(request: AddRequest) -> dict:
+def add(request: AddRequest) -> dict:
     """Add a memory scoped by project, preserving hook-supplied metadata."""
     client = _memory_client()
     if not client:
@@ -419,7 +419,7 @@ class ListRequest(BaseModel):
 
 
 @router.post("/")
-async def list_memories(request: Request, body: ListRequest) -> dict:
+def list_memories(request: Request, body: ListRequest) -> dict:
     """List/count project-scoped memories (used by session start + timeline)."""
     client = _memory_client()
     if not client:

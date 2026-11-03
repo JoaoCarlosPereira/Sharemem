@@ -10,7 +10,9 @@ Asserts the contract the plugin hooks rely on, backed by a fake memory client:
 
 import importlib
 import importlib.util
+import asyncio
 import sys
+import threading
 import types
 from pathlib import Path
 
@@ -292,6 +294,27 @@ class TestSearch:
 
 
 class TestAdd:
+    @pytest.mark.asyncio
+    async def test_slow_add_does_not_block_event_loop(self, client):
+        started = threading.Event()
+        release = threading.Event()
+
+        def slow_add(*args, **kwargs):
+            started.set()
+            if not release.wait(3):
+                raise TimeoutError("test did not release add")
+            return {"results": []}
+
+        client._fake.add = slow_add
+        task = asyncio.create_task(client.post("/v3/memories/add/", json={"text": "test"}))
+        try:
+            assert await asyncio.to_thread(started.wait, 2)
+            # This coroutine can only resume while add is running if the event loop is free.
+            assert not task.done()
+        finally:
+            release.set()
+        assert (await task).json()["status"] == "ok"
+
     @pytest.mark.asyncio
     async def test_add_concatenates_messages_and_preserves_metadata(self, client):
         body = {

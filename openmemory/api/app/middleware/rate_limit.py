@@ -24,7 +24,7 @@ from app.utils.identity import resolve_hostname
 
 logger = logging.getLogger(__name__)
 
-_SKIP_PREFIXES = ("/health", "/metrics", "/docs", "/openapi", "/redoc", "/admin")
+_SKIP_PREFIXES = ("/health", "/live", "/metrics", "/docs", "/openapi", "/redoc", "/admin")
 _AUTH_PREFIX = "/api/v1/auth/"
 _MCP_PREFIX = "/mcp/"
 _UI_CLIENT = "openmemory-ui"

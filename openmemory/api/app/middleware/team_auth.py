@@ -62,6 +62,7 @@ LEGACY_MCP_BEARER = "local"
 
 _SKIP_PREFIXES = (
     "/health",
+    "/live",
     "/metrics",
     "/docs",
     "/openapi",

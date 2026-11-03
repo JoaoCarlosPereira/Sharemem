@@ -43,6 +43,12 @@ async def client(ops_app):
 
 class TestHealth:
     @pytest.mark.asyncio
+    async def test_liveness_does_not_probe_dependencies(self, client, health_mod):
+        with patch.object(health_mod, "_check_database", side_effect=AssertionError("database probed")):
+            response = await client.get("/live")
+        assert response.json() == {"status": "alive"}
+
+    @pytest.mark.asyncio
     async def test_healthy_when_dependencies_ok(self, client, health_mod):
         with (
             patch.object(health_mod, "_check_database", return_value=("ok", None)),

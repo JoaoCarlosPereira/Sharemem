@@ -54,7 +54,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     }),
   ],
   callbacks: {
-    async signIn({ account }) {
+    async signIn({ account, user }) {
+      // The device provider has already validated this token through /auth/me.
+      if (account?.provider === "device") return !!(user as any)?.apiAccessToken;
       // Sem ID token não há como validar no backend — nega o login.
       if (!account?.id_token) return false;
       try {

@@ -217,7 +217,7 @@ services:
         - -c
         - >-
           import urllib.request; response = urllib.request.urlopen(
-          'http://127.0.0.1:8765/health', timeout=2); raise SystemExit(
+          'http://127.0.0.1:8765/live', timeout=2); raise SystemExit(
           0 if response.status == 200 else 1)
       interval: 30s
       timeout: 5s
