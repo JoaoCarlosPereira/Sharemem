@@ -86,7 +86,7 @@ registry_auth_headers_var: contextvars.ContextVar[dict[str, str] | None] = conte
 
 # Read-path defaults (task_03 / ADR-003): keep search top_k bounded for latency;
 # list uses a higher default and paginated scroll so project audits are complete.
-DEFAULT_SEARCH_TOP_K = 20
+DEFAULT_SEARCH_TOP_K = 5
 DEFAULT_LIST_TOP_K = 200
 DEFAULT_LIST_PAGE_SIZE = 256
 

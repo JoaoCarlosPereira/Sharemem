@@ -143,7 +143,7 @@ class TestSearchMemoryProjectScope:
             client.vector_store.search.call_args.kwargs["top_k"]
             == DEFAULT_SEARCH_CANDIDATE_K
         )
-        assert DEFAULT_SEARCH_TOP_K == 20
+        assert DEFAULT_SEARCH_TOP_K == 5
         assert DEFAULT_SEARCH_CANDIDATE_K > DEFAULT_SEARCH_TOP_K
 
     @pytest.mark.asyncio

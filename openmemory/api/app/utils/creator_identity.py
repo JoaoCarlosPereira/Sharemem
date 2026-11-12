@@ -1,8 +1,9 @@
-"""Resolve linked person display info for machine hostnames (ADR-005).
+"""Resolve display info for machine hostnames (ADR-005).
 
 Write paths store ``hostname`` on memories and queue jobs. Read paths enrich
 responses with the Google-linked person's ``display_name`` and ``avatar_url``
-when the machine is in ``linked`` status.
+when the machine is in ``linked`` status, or the legacy hostname user's fields
+when no Google-linked person exists.
 """
 
 from __future__ import annotations
@@ -70,7 +71,7 @@ def resolve_creator_identities_with_db(
                 )
                 .all()
             )
-        return {
+        identities = {
             hostname: CreatorIdentity(
                 display_name=display_name or name,
                 avatar_url=avatar_url,
@@ -78,6 +79,46 @@ def resolve_creator_identities_with_db(
             )
             for hostname, display_name, avatar_url, name, email in rows
         }
+
+        # Non-human agents can be registered as legacy hostname users without
+        # a Google-linked person. In that case there is no linked_user_id to
+        # join through ``machines``; use the legacy users row as display-only
+        # attribution so memories still show the configured name.
+        missing = [key for key in keys if key not in identities]
+        if missing:
+            from app.models import USER_TYPE_LEGACY_HOST
+            from sqlalchemy import func
+
+            with db.begin_nested():
+                legacy_rows = (
+                    db.query(
+                        User.user_id,
+                        User.display_name,
+                        User.avatar_url,
+                        User.name,
+                        User.email,
+                    )
+                    .filter(
+                        User.user_type == USER_TYPE_LEGACY_HOST,
+                        func.lower(User.user_id).in_([key.lower() for key in missing]),
+                    )
+                    .all()
+                )
+
+            legacy_by_hostname = {
+                user_id.lower(): CreatorIdentity(
+                    display_name=display_name or name,
+                    avatar_url=avatar_url,
+                    email=(email or "").strip().lower() or None,
+                )
+                for user_id, display_name, avatar_url, name, email in legacy_rows
+            }
+            for key in missing:
+                identity = legacy_by_hostname.get(key.lower())
+                if identity is not None:
+                    identities[key] = identity
+
+        return identities
     except Exception:  # noqa: BLE001 - enrichment is best-effort on read paths
         return {}
 

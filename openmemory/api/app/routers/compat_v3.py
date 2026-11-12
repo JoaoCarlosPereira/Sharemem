@@ -44,7 +44,8 @@ from pydantic import BaseModel
 router = APIRouter(prefix="/v3/memories", tags=["compat"])
 
 # Keep parity with app.mcp_server read-path defaults.
-DEFAULT_TOP_K = 20
+DEFAULT_TOP_K = 5
+DEFAULT_LIST_PAGE_SIZE = 20
 MAX_TOP_K = 100
 
 
@@ -196,7 +197,7 @@ def search(request: SearchRequest, http_request: Request) -> dict:
     bind_active_collection(client)
 
     # ``limit`` is the hooks' spelling of ``top_k``; it wins when present because
-    # ``top_k`` cannot tell "explicitly 20" from its own default.
+    # ``top_k`` cannot distinguish an explicit value from its default.
     requested_k = request.limit if request.limit is not None else request.top_k
     top_k = max(1, min(requested_k or DEFAULT_TOP_K, MAX_TOP_K))
     # Over-fetch when we have to post-filter by metadata so the caller still
@@ -437,9 +438,9 @@ def list_memories(request: Request, body: ListRequest) -> dict:
     bind_active_collection(client)
 
     try:
-        page_size = int(request.query_params.get("page_size", DEFAULT_TOP_K))
+        page_size = int(request.query_params.get("page_size", DEFAULT_LIST_PAGE_SIZE))
     except (TypeError, ValueError):
-        page_size = DEFAULT_TOP_K
+        page_size = DEFAULT_LIST_PAGE_SIZE
     page_size = max(1, min(page_size, MAX_TOP_K))
 
     try:
